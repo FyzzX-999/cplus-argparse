@@ -11,10 +11,10 @@ fn create(desc = "") {
 
 # opts:
 #   "type": "string" | "int" | "float" | "bool"  (default "string")
-#   "short": "-p"                                (opsional)
-#   "default": nilai default                     (opsional)
-#   "required": true | false                     (opsional)
-#   "help": "deskripsi singkat"                  (opsional)
+#   "short": "-p"                                (optional)
+#   "default": default value                     (optional)
+#   "required": true | false                     (optional)
+#   "help": "short description"                  (optional)
 fn add(p, name, opts = {}) {
   let spec = {
     "name": name,
@@ -39,7 +39,7 @@ fn usage(p) {
   if p.desc != "" {
     print(p.desc)
   }
-  print("Opsi:")
+  print("Options:")
   for s in p.specs {
     let label = s.name
     if s.short != nil and s.short != "" {
@@ -51,25 +51,25 @@ fn usage(p) {
     let note = s.help
     if s.required {
       if note != "" { note = note + " " }
-      note = note + "[wajib]"
+      note = note + "[required]"
     }
     print("  " + label + "\t" + note)
   }
-  print("  -h, --help\tTampilkan bantuan ini")
+  print("  -h, --help\tShow this help message")
 }
 
 fn convert_value(flag_name, spec, raw) {
   if spec.type == "int" {
     let v = int(raw)
     if v == nil {
-      print("Error: " + flag_name + " butuh integer, bukan '" + raw + "'")
+      print("Error: " + flag_name + " requires an integer, not '" + raw + "'")
       exit(1)
     }
     return v
   } else if spec.type == "float" {
     let v = float(raw)
     if v == nil {
-      print("Error: " + flag_name + " butuh float, bukan '" + raw + "'")
+      print("Error: " + flag_name + " requires a float, not '" + raw + "'")
       exit(1)
     }
     return v
@@ -82,7 +82,7 @@ fn parse(p) {
   let seen = {}
   let positional = []
 
-  # isi nilai default dulu
+  # fill in default values first
   for s in p.specs {
     if s.type == "bool" {
       values[s.name] = s.default or false
@@ -109,7 +109,7 @@ fn parse(p) {
       break
     }
 
-    # dukung format --flag=nilai
+    # support the --flag=value format
     let eq = text.index_of(a, "=")
     let flag_name = a
     let has_inline = false
@@ -125,7 +125,7 @@ fn parse(p) {
       seen[spec.name] = true
       if spec.type == "bool" {
         if has_inline {
-          print("Error: flag bool " + flag_name + " tidak menerima nilai")
+          print("Error: bool flag " + flag_name + " does not accept a value")
           exit(1)
         }
         values[spec.name] = true
@@ -135,7 +135,7 @@ fn parse(p) {
           raw = inline_val
         } else {
           if i + 1 >= argc() {
-            print("Error: " + flag_name + " butuh nilai")
+            print("Error: " + flag_name + " requires a value")
             exit(1)
           }
           i += 1
@@ -144,7 +144,7 @@ fn parse(p) {
         values[spec.name] = convert_value(flag_name, spec, raw)
       }
     } else if text.starts_with(a, "--") or (text.starts_with(a, "-") and len(a) > 1) {
-      print("Error: flag tidak dikenal: " + a)
+      print("Error: unknown flag: " + a)
       exit(1)
     } else {
       push(positional, a)
@@ -153,14 +153,13 @@ fn parse(p) {
     i += 1
   }
 
-  # cek flag wajib
+  # check required flags
   for s in p.specs {
     if s.required and not seen[s.name] and values[s.name] == nil {
-      print("Error: flag wajib belum diisi: " + s.name)
+      print("Error: required flag not provided: " + s.name)
       exit(1)
     }
   }
 
   return {"values": values, "args": positional}
 }
-
